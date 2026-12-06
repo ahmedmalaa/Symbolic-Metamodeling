@@ -29,7 +29,7 @@ Every basis function is a Meijer G-function G(a, a; a, b | c x) with parameters 
 
 ### Metamodel types
 
-**`"interaction"`** is the original implementation: a weighted sum of G-functions of every feature x_j and every pairwise product x_i x_j (r = 0 and an identity outer function in Eq. 3 of the paper), i.e., d + d(d - 1)/2 G-functions. `fit` tunes the G-functions of the single features, fits the weights by ridge regression, then takes `num_iter` gradient steps of size `learning_rate`.
+**`"interaction"`** is the default implementation: a weighted sum of G-functions of every feature x_j and every pairwise product x_i x_j (r = 0 and an identity outer function in Eq. 3 of the paper), i.e., d + d(d - 1)/2 G-functions. `fit` tunes the G-functions of the single features, fits the weights by ridge regression, then takes `num_iter` gradient steps of size `learning_rate`.
 
 **`"two_layer"`** is the Kolmogorov decomposition in Eqs. (3) and (5) of the paper (Figure 3), a 2-layer network of (r + 1)(d + 1) G-functions:
 
@@ -41,7 +41,7 @@ Every basis function is a Meijer G-function G(a, a; a, b | c x) with parameters 
 
 | Option | What it computes |
 |---|---|
-| `"series"` | The original implementation: closed-form derivatives of a truncated series expansion of the G-function (`basis_grad`). Needs c x > 0. |
+| `"series"` | The default implementation: closed-form derivatives of a truncated series expansion of the G-function (`basis_grad`). Needs c x > 0. |
 | `"finite_difference"` | Forward difference (G(theta + h e_k) - G(theta)) / h, with h = `FINITE_DIFFERENCE_STEP` (1e-6). |
 | `"complex_step"` | Eq. (6) of the paper: Im G(theta + i h e_k) / h, with h = `COMPLEX_STEP` (1e-20). Valid while the arguments of the G-functions are positive. |
 
