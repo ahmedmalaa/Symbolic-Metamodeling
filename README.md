@@ -1,6 +1,10 @@
 # Symbolic Metamodeling
 Code for our NeurIPS 2019 [paper](https://github.com/ahmedmalaa/Symbolic-Metamodeling/blob/master/related%20material/NeurIPS%202019.pdf) *"Demystifying Black-box Models with Symbolic Metamodels"*. 
 
+![Logo](https://github.com/ahmedmalaa/Symbolic-Metamodeling/blob/master/images/FigB1.png)
+
+A symbolic metamodel is a surrogate model of a trained ML model expressed through a succinct symbolic expression parameterized using Meijer G-functions — a class of complex-valued contour integrals that depend on real-valued parameters, and whose solutions reduce to familiar algebraic, analytic and closed-form functions for different parameter settings. This parameterization enables efficient optimization of metamodels via gradient descent, and allows discovering the functional forms learned by a model with minimal a priori assumptions. 
+
 If you use our code in your research, please cite:
 ```sh
 @inproceedings{SM2019,
@@ -10,7 +14,7 @@ If you use our code in your research, please cite:
 	year = {2019}
 }
 ```
-![Logo](https://github.com/ahmedmalaa/Symbolic-Metamodeling/blob/master/images/FigB1.png)
+We implemented metamodels in the `pysymbolic` library. Detailed API is provided [here](https://github.com/ahmedmalaa/Symbolic-Metamodeling/blob/master/API.md).
 
 ## Minimal API for Metamodels
 
