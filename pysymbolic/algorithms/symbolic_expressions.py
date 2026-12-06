@@ -40,15 +40,31 @@ def load_hyperparameter_config():
     return hyperparameter_space                    
 
 
-def Optimize(Loss, theta_0):
-    opt       = minimize(Loss, theta_0, method='CG', options={'xtol': 1e-8, 'disp': True})
+def Optimize(Loss, theta_0, Loss_grad=None):
+
+    # Loss_grad=None: the gradients are approximated by scipy with finite differences (original implementation)
+    
+    opt       = minimize(Loss, theta_0, jac=Loss_grad, method='CG', options={'xtol': 1e-8, 'disp': True})
     Loss_     = opt.fun
     theta_opt = opt.x
     
     return theta_opt, Loss_ 
 
 
-def symbolic_modeling(f, G_order, theta_0, npoints, xrange):
+def MeijerG_complex_values(theta, G_order, X, midpoint=0.5):
+
+    """
+    Values of the (Taylor approximated) MeijerG function evaluated by MeijerG.evaluate, in complex arithmetic
+    """
+    
+    G       = MeijerG(theta=list(theta), order=G_order)
+    coeffs_ = taylor(G.math_expr, midpoint, G.approximation_order, chop=False)
+    coeffs_ = np.array([complex(coeffs_[k]) for k in range(len(coeffs_))])
+    
+    return np.polyval(coeffs_[::-1], X - midpoint)
+
+
+def symbolic_modeling(f, G_order, theta_0, npoints, xrange, gradients="finite_difference"):
     X         = np.linspace(xrange[0], xrange[1], npoints)
 
     def Loss(theta):
@@ -60,12 +76,38 @@ def symbolic_modeling(f, G_order, theta_0, npoints, xrange):
         
         return loss_
     
-    theta_opt, Loss_ = Optimize(Loss, theta_0)
+    def Loss_grad(theta):
+        
+        # complex-step formula (Eq. 6 in the paper) applied to the loss: dLoss/dtheta_k = Im[Loss(theta + i h e_k)] / h
+        
+        h_     = 1e-20
+        grads_ = []
+        
+        for k in range(len(theta)):
+            
+            theta_h = np.array(theta, dtype=complex) + 1j * h_ * np.eye(len(theta))[k]
+            
+            grads_.append(np.imag(np.mean((f(X) - MeijerG_complex_values(theta_h, G_order, X))**2)) / h_)
+        
+        return np.array(grads_)
+    
+    if gradients == "finite_difference":
+        
+        theta_opt, Loss_ = Optimize(Loss, theta_0)
+    
+    elif gradients == "complex_step":
+        
+        theta_opt, Loss_ = Optimize(Loss, theta_0, Loss_grad=Loss_grad)
+    
+    else:
+        
+        raise ValueError("gradients should be 'finite_difference' or 'complex_step'")
+    
     symbolic_model   = MeijerG(theta=theta_opt, order=G_order)
 
     return symbolic_model, Loss_ 
 
-def get_symbolic_model(f, npoints, xrange):
+def get_symbolic_model(f, npoints, xrange, gradients="finite_difference"):
 
     hyperparameter_space = load_hyperparameter_config() 
     loss_threshold       = 10e-5
@@ -76,7 +118,7 @@ def get_symbolic_model(f, npoints, xrange):
     for k in range(len(hyperparameter_space)):
 
         symbolic_model, Loss_ = symbolic_modeling(f, hyperparameter_space['hyper_'+str(k+1)][1], 
-                                                  hyperparameter_space['hyper_'+str(k+1)][0], npoints, xrange)
+                                                  hyperparameter_space['hyper_'+str(k+1)][0], npoints, xrange, gradients=gradients)
 
         symbol_exprs.append(symbolic_model)
         losses_.append(Loss_)

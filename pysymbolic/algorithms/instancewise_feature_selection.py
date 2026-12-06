@@ -246,7 +246,12 @@ def L2X(datatype, activation, num_samples, tot_num_features, num_selected_featur
 
     return median_ranks
 
-def get_instancewise_median_ranks(dataset_, num_samples, num_selected_features, method_):
+def get_instancewise_median_ranks(dataset_, num_samples, num_selected_features, method_, **metamodel_args):
+
+    """
+    metamodel_args are passed to the symbolic metamodel (method_='SM') only, e.g., metamodel_type='interaction' or
+    'two_layer', gradients='series', 'finite_difference' or 'complex_step', r, num_iter and learning_rate.
+    """
     
     model_types_ = {'SR': "keras",
                     'LIME':"modified_keras", 
@@ -268,8 +273,14 @@ def get_instancewise_median_ranks(dataset_, num_samples, num_selected_features, 
     
     
         x_train, y_train, x_test, y_test, datatypes_val = create_data(dataset_, n = num_samples)
-    
-        eval_scores  = eval_method(x_train, y_train, x_test, model_type=model_type) 
+        
+        if method_ == 'SM':
+            
+            eval_scores  = eval_method(x_train, y_train, x_test, model_type=model_type, **metamodel_args)
+        
+        else:
+            
+            eval_scores  = eval_method(x_train, y_train, x_test, model_type=model_type) 
         eval_ranks   = compute_median_rank(eval_scores, k=num_selected_features, datatype_val = datatypes_val)
         
     else:   
@@ -306,19 +317,19 @@ def DeepLIFT_instancewise(x_train, y_train, x_test,  model_type):
     
     predictive_model   = get_predictive_model(x_train, y_train, model_type=model_type)
     background         = x_train[np.random.choice(x_train.shape[0], 100, replace=False)]
-    deepLIFT_explainer = shap.DeepExplainer(predictive_model, background)
+    deepLIFT_explainer = shap.DeepExplainer(predictive_model, background, session=K.get_session())
     deepLIFT_scores    = deepLIFT_explainer.shap_values(x_test)[0]
     
     return deepLIFT_scores
 
 
-def Metamodel_instancewise(x_train, y_train, x_test,  model_type): 
+def Metamodel_instancewise(x_train, y_train, x_test,  model_type, num_iter=10, learning_rate=.01, **metamodel_args):
     
     predictive_model   = get_predictive_model(x_train, y_train, model_type=model_type)
 
-    metamodel          = symbolic_metamodel(predictive_model, x_train)
+    metamodel          = symbolic_metamodel(predictive_model, x_train, **metamodel_args)
 
-    metamodel.fit(num_iter=10, batch_size=x_train.shape[0], learning_rate=.01)
+    metamodel.fit(num_iter=num_iter, batch_size=x_train.shape[0], learning_rate=learning_rate)
 
     metamodel_scores   = np.array(metamodel.get_instancewise_scores(x_test)).reshape((-1, x_train.shape[1]))
 
