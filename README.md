@@ -5,6 +5,8 @@ Code for our NeurIPS 2019 [paper](https://github.com/ahmedmalaa/Symbolic-Metamod
 
 A symbolic metamodel is a surrogate model of a trained ML model expressed through a succinct symbolic expression parameterized using Meijer G-functions — a class of complex-valued contour integrals that depend on real-valued parameters, and whose solutions reduce to familiar algebraic, analytic and closed-form functions for different parameter settings. This parameterization enables efficient optimization of metamodels via gradient descent, and allows discovering the functional forms learned by a model with minimal a priori assumptions. 
 
+Check out this recent exciting paper on [Kolmogorov-Arnold Networks](https://arxiv.org/abs/2404.19756). It also proposed a similar approach for learning interpretable networks by learning activation functions instead of fixed activations and learnable weights! 
+
 If you use our code in your research, please cite:
 ```sh
 @inproceedings{SM2019,
